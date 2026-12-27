@@ -3,7 +3,7 @@
 #  main.py — Braintree 3DS + GiveWP Square + Tools
 #  v8 Final — aiogram 3 + style + icon_custom_emoji_id
 #  - edit_text in-place (same message)
-#  - safe fallback for buttons & TelegramBadRequest
+#  - safe fallback for buttons & ENTITY_TEXT_INVALID
 #  - stripe_auth removed
 # ============================================================
 
@@ -195,7 +195,19 @@ def premium_emoji(text):
     return ''.join(out)
 
 
-# ==================== KEYBOARD (FIXED) ====================
+def _strip_tg_emoji(text: str) -> str:
+    if not text:
+        return text
+    return re.sub(r'<tg-emoji[^>]*>(.*?)</tg-emoji>', r'\1', text, flags=re.DOTALL)
+
+
+def _strip_html(text: str) -> str:
+    if not text:
+        return text
+    return re.sub(r'<[^>]+>', '', _strip_tg_emoji(text))
+
+
+# ==================== KEYBOARD ====================
 def btn(text, data=None, style=None, icon=None, url=None, allow_custom=True):
     kw = {"text": text}
     if data:
@@ -243,24 +255,38 @@ def kb(rows, allow_custom=True):
 
 
 async def safe_edit_or_send(call: types.CallbackQuery, text: str, rows: list):
-    for allow_custom in (True, False):
-        markup = kb(rows, allow_custom=allow_custom)
-        try:
-            await call.message.edit_text(text, reply_markup=markup)
-            return
-        except TelegramBadRequest as e:
-            if "message is not modified" in str(e).lower():
+    candidates = [
+        (text, "html"),
+        (_strip_tg_emoji(text), "html"),
+        (_strip_html(text), "plain"),
+    ]
+    for candidate_text, mode in candidates:
+        for allow_custom in (True, False):
+            markup = kb(rows, allow_custom=allow_custom) if rows else None
+            try:
+                if mode == "plain":
+                    await call.message.edit_text(candidate_text, parse_mode=None, reply_markup=markup)
+                else:
+                    await call.message.edit_text(candidate_text, reply_markup=markup)
                 return
-            logger.warning("edit_text failed (allow_custom=%s): %s", allow_custom, e)
-        except Exception as e:
-            logger.warning("edit_text error (allow_custom=%s): %s", allow_custom, e)
+            except TelegramBadRequest as e:
+                if "message is not modified" in str(e).lower():
+                    return
+                logger.warning("edit_text failed (mode=%s, allow_custom=%s): %s", mode, allow_custom, e)
+            except Exception as e:
+                logger.warning("edit_text error (mode=%s, allow_custom=%s): %s", mode, allow_custom, e)
 
-    for allow_custom in (True, False):
-        try:
-            await call.message.answer(text, reply_markup=kb(rows, allow_custom=allow_custom))
-            return
-        except Exception as e:
-            logger.warning("answer error (allow_custom=%s): %s", allow_custom, e)
+    for candidate_text, mode in candidates:
+        for allow_custom in (True, False):
+            markup = kb(rows, allow_custom=allow_custom) if rows else None
+            try:
+                if mode == "plain":
+                    await call.message.answer(candidate_text, parse_mode=None, reply_markup=markup)
+                else:
+                    await call.message.answer(candidate_text, reply_markup=markup)
+                return
+            except Exception as e:
+                logger.warning("answer error (mode=%s, allow_custom=%s): %s", mode, allow_custom, e)
 
 
 def main_menu_rows():
