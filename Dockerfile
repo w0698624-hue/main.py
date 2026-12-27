@@ -18,7 +18,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir \
+       aiogram==3.20.0 \
+       telethon==1.40.0 \
+       httpx==0.28.1 \
+       fake-useragent==2.2.0 \
+       Faker==37.1.0 \
+       playwright==1.52.0 \
+       requests==2.32.5 \
     && playwright install chromium
 
 COPY main.py .
