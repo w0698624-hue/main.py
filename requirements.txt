@@ -1,2 +1,7 @@
-playwright
+pyTelegramBotAPI
+telethon
 httpx
+fake-useragent
+Faker
+playwright
+requests
