@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ============================================================
 #  main.py — Braintree 3DS + GiveWP Square + Tools
-#  v6 Final — stripe_auth removed, colored buttons, fixed callbacks
+#  v7 Final — video on /start, colored buttons (style only), fixed everything
 # ============================================================
 
 import os
@@ -83,6 +83,8 @@ HIT_CHAT_ID = -1002429830194
 VIP_FILE_LIMIT = 2000
 SPLIT_MIN_PER_PART = 300
 
+START_VIDEO_FILE_ID = "BAACAgQAAxkBAAFZ2W1rMZbuLPk-grSf1EIxmDW3qPf0pgACXyEAAq8qkFFmntCn9d2hQz0E"
+
 SCR_LIMITS = {"free": 10000, "vip": 50000, "admin": 100000}
 BIN_CACHE = {}
 SQUARE_PW_LOCK = asyncio.Lock()
@@ -100,16 +102,11 @@ _sq_dead_proxies = set()
 bot = AsyncTeleBot(TOKEN, parse_mode="HTML")
 
 # ==================== Keyboard helpers ====================
-def make_btn(text, data, style=None, icon=None):
+def make_btn(text, data, style=None):
     btn = types.InlineKeyboardButton(text=text, callback_data=data)
-    extra = {}
     if style:
-        extra["style"] = style
-    if icon:
-        extra["icon_custom_emoji_id"] = icon
-    if extra:
         try:
-            btn = btn.add_extra(**extra)
+            btn = btn.add_extra(style=style)
         except Exception:
             pass
     return btn
@@ -120,10 +117,7 @@ def kb(rows):
         btn_row = []
         for b in row:
             if isinstance(b, dict):
-                btn_row.append(make_btn(
-                    b["text"], b["callback_data"],
-                    style=b.get("style"), icon=b.get("icon_custom_emoji_id")
-                ))
+                btn_row.append(make_btn(b["text"], b["callback_data"], style=b.get("style")))
             else:
                 btn_row.append(b)
         markup.row(*btn_row)
@@ -1645,11 +1639,11 @@ async def stop(message):
 # ==================== Menus ====================
 def _main_menu_rows():
     return [
-        [{"text": "Gateways Auth", "callback_data": "auth_panel", "style": "success", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["BOT"]},
-         {"text": "Gateways Charge", "callback_data": "check_panel", "style": "primary", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["GATE"]}],
-        [{"text": "Plans", "callback_data": "vip_cmds", "style": "primary", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["VIP"]},
-         {"text": "Tools", "callback_data": "tools_panel", "style": "primary", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["TOOLS"]}],
-        [{"text": "My Account", "callback_data": "my_account", "style": "danger", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["ADMIN"]}],
+        [{"text": "⚡ Gateways Auth", "callback_data": "auth_panel", "style": "success"},
+         {"text": "💳 Gateways Charge", "callback_data": "check_panel", "style": "primary"}],
+        [{"text": "💎 Plans", "callback_data": "vip_cmds", "style": "primary"},
+         {"text": "🔧 Tools", "callback_data": "tools_panel", "style": "primary"}],
+        [{"text": "👤 My Account", "callback_data": "my_account", "style": "danger"}],
     ]
 
 @bot.message_handler(commands=['start'])
@@ -1658,7 +1652,17 @@ async def start(message):
     ALL_USERS.add(message.from_user.id)
     un = message.from_user.username or "No Username"
     text = premium_emoji(f"⚡ Welcome! @{un} ⚡\n- - - - - - - - - - - - - - - - - - - - - -\n🚀 Bot Status: Online")
-    await bot.send_message(message.chat.id, text, reply_markup=kb(_main_menu_rows()))
+    try:
+        await bot.send_video(
+            message.chat.id,
+            video=START_VIDEO_FILE_ID,
+            caption=text,
+            reply_markup=kb(_main_menu_rows()),
+            parse_mode="HTML",
+        )
+    except Exception as e:
+        print(f"send_video fail: {e}")
+        await bot.send_message(message.chat.id, text, reply_markup=kb(_main_menu_rows()))
 
 @bot.callback_query_handler(func=lambda call: call.data == "auth_panel")
 async def auth_panel_cb(call):
@@ -1672,8 +1676,8 @@ async def auth_panel_cb(call):
         "<code>/vbv 4111111111111111|12|25|123</code>"
     )
     rows = [
-        [{"text": "Braintree 3DS", "callback_data": "braintree_info", "style": "success", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["BOT"]}],
-        [{"text": "Back", "callback_data": "back_start", "style": "danger"}],
+        [{"text": "💳 Braintree 3DS", "callback_data": "braintree_info", "style": "success"}],
+        [{"text": "◀️ Back", "callback_data": "back_start", "style": "danger"}],
     ]
     await safe_edit(call, text, rows)
 
@@ -1682,7 +1686,7 @@ async def braintree_info_cb(call):
     try: await bot.answer_callback_query(call.id)
     except Exception: pass
     text = premium_emoji("💳 <b>Braintree 3DS</b>\n\nType:\n<code>/vbv [card]</code>\n\nExample:\n<code>/vbv 4111111111111111|12|25|123</code>")
-    rows = [[{"text": "Back", "callback_data": "auth_panel", "style": "danger"}]]
+    rows = [[{"text": "◀️ Back", "callback_data": "auth_panel", "style": "danger"}]]
     await safe_edit(call, text, rows)
 
 @bot.callback_query_handler(func=lambda call: call.data == "tools_panel")
@@ -1700,7 +1704,7 @@ async def tools_panel_cb(call):
         "🛑 <code>/stop</code> — Stop current process\n"
         "🔑 <code>/code [key]</code> — Activate VIP code"
     )
-    rows = [[{"text": "Back", "callback_data": "back_start", "style": "danger"}]]
+    rows = [[{"text": "◀️ Back", "callback_data": "back_start", "style": "danger"}]]
     await safe_edit(call, text, rows)
 
 @bot.callback_query_handler(func=lambda call: call.data == "my_account")
@@ -1710,7 +1714,7 @@ async def my_account_cb(call):
     un = call.from_user.username or "No Username"
     us = get_user_status(call.from_user.id)
     text = premium_emoji(f"👤 MY ACCOUNT:\n🆔 ID: <code>{call.from_user.id}</code>\n👤 Username: @{un}\n💎 Status: {us}")
-    rows = [[{"text": "Back", "callback_data": "back_start", "style": "danger"}]]
+    rows = [[{"text": "◀️ Back", "callback_data": "back_start", "style": "danger"}]]
     await safe_edit(call, text, rows)
 
 @bot.callback_query_handler(func=lambda call: call.data == "back_start")
@@ -1726,7 +1730,7 @@ async def vip_cmds_cb(call):
     try: await bot.answer_callback_query(call.id)
     except Exception: pass
     text = premium_emoji("💎 PLANS:\n\n🚧 للاشتراك تواصل مع الأدمن.")
-    rows = [[{"text": "Back", "callback_data": "back_start", "style": "danger"}]]
+    rows = [[{"text": "◀️ Back", "callback_data": "back_start", "style": "danger"}]]
     await safe_edit(call, text, rows)
 
 @bot.callback_query_handler(func=lambda call: call.data == "check_panel")
@@ -1735,8 +1739,8 @@ async def check_panel_cb(call):
     except Exception: pass
     text = premium_emoji("💳 Choose check type:")
     rows = [
-        [{"text": "Square 1$", "callback_data": "check_square", "style": "success", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["BOT"]}],
-        [{"text": "Back", "callback_data": "back_start", "style": "danger"}],
+        [{"text": "🧪 Square 1$", "callback_data": "check_square", "style": "success"}],
+        [{"text": "◀️ Back", "callback_data": "back_start", "style": "danger"}],
     ]
     await safe_edit(call, text, rows)
 
@@ -1745,7 +1749,7 @@ async def check_square_cb(call):
     try: await bot.answer_callback_query(call.id)
     except Exception: pass
     text = premium_emoji("🧪 To check a card, type:\n<code>/sq [card]</code>\n\nExample:\n<code>/sq 5405344138117744|05|2027|775</code>")
-    rows = [[{"text": "Back", "callback_data": "check_panel", "style": "danger"}]]
+    rows = [[{"text": "◀️ Back", "callback_data": "check_panel", "style": "danger"}]]
     await safe_edit(call, text, rows)
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith("stop_mass_"))
@@ -1786,8 +1790,8 @@ async def handle_file_panel(message):
                 return
         pending_files[uid] = {"file_path": fp, "chat_id": chat_id, "ts": time.time()}
         rows = [
-            [{"text": "Braintree 3DS", "callback_data": "gateway_braintree", "style": "success", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["BOT"]}],
-            [{"text": "Square 1$", "callback_data": "gateway_square", "style": "success", "icon_custom_emoji_id": PREMIUM_EMOJI_IDS["BOT"]}],
+            [{"text": "💳 Braintree 3DS", "callback_data": "gateway_braintree", "style": "success"}],
+            [{"text": "🧪 Square 1$", "callback_data": "gateway_square", "style": "success"}],
         ]
         await bot.reply_to(message, premium_emoji(f"📁 File Received!\n💳 Cards: <code>{count}</code>\n\nChoose gateway:"), reply_markup=kb(rows))
     except Exception as e:
