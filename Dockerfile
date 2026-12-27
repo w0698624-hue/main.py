@@ -18,12 +18,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir \
-       playwright==1.52.0 \
-       httpx==0.28.1 \
+    && pip install --no-cache-dir -r requirements.txt \
     && playwright install chromium
 
-COPY khair_test.py .
+COPY main.py .
 RUN mkdir -p /app/screenshots
 
-CMD ["python", "khair_test.py"]
+CMD ["python", "main.py"]
