@@ -24,4 +24,4 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY khair_test.py .
 RUN mkdir -p /app/screenshots
 
-CMD ["python", "main.py"]
+CMD ["python", "khair_test.py"]
