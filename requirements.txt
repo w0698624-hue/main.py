@@ -1,4 +1,4 @@
-pyTelegramBotAPI
+aiogram
 telethon
 httpx
 fake-useragent
