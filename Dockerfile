@@ -18,7 +18,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir playwright==1.52.0 \
+    && pip install --no-cache-dir \
+       playwright==1.52.0 \
+       httpx==0.28.1 \
     && playwright install chromium
 
 COPY khair_test.py .
