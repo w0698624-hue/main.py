@@ -2347,7 +2347,9 @@ async def cleanup_task():
 async def main():
     await init_telethon()
     asyncio.create_task(cleanup_task())
-    await bot.delete_webhook(drop_pending_updates=True)
     print("🚀 Bot Started!")
-    await bot.infinity_polling(skip_pending=True, request_timeout=25)
+    await bot.infinity_polling(non_stop=True, skip_pending=True, request_timeout=25)
 
+
+if __name__ == "__main__":
+    asyncio.run(main())
