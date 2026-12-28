@@ -1,7 +1,10 @@
-aiogram
-telethon
+playwright 
+asyncio
+requests
 httpx
 fake-useragent
-Faker
-playwright
-requests
+telethon
+asyncio
+faker
+telebot 
+python-telegram-bot
